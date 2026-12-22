@@ -48,6 +48,7 @@
 #include "world/traversal_action.h"
 #include "views/scene_camera.h"
 #include "players/pad_buttons.h"
+#include "players/pad_table.h"
 #include "players/scopes.h"
 #include "players/split_render.h"
 
@@ -88,6 +89,7 @@ constexpr int                  kRejoinFailures = 3;
 constexpr std::uint32_t kSeatRetryTicks  = 60;
 constexpr std::uint32_t kSwapGraceTicks  = 30;  // after a leader change or a trade: the seat's next character may still be another seat's for a moment
 constexpr std::uint32_t kFollowSlotTicks = 10;
+constexpr std::uint64_t kAutoAiIdleMs = 2000;
 constexpr std::uint32_t kHandWatchTicks  = 240;  // a member with its AI is logged this often (about every two seconds)
 
 UObject* Field(const void* object, std::uint32_t offset) noexcept
@@ -158,6 +160,7 @@ void Session::Seat::ResetMember() noexcept
     memberWeak[0] = -1;
     memberWeak[1] = 0;
     handedToAi      = false;
+    idleHandedToAi  = false;
     holdHand        = false;
     keptThroughLock = false;
     battleHandFailed = false;
@@ -1453,6 +1456,40 @@ try
         ReleaseMember(seat, why);
         return;
     }
+    // An idle hand is deliberately separate from the game's scripted hand: a story or battle hold can take over
+    // ownership below, and the ordinary leader/lock rules remain authoritative.
+    if (seat.idleHandedToAi)
+    {
+        const party_member::Wait now = party_member::HoldWait(member);
+        if (party_member::ScriptHold(now))
+        {
+            seat.idleHandedToAi = false;
+            HandForHold(seat, member, now);
+            return;
+        }
+        const std::uint32_t lock = party_member::ControlLockMask();
+        const bool ownEvent = field_hold::InteractionLock(lock) && !views::scene_camera::EventShot();
+        const bool keptTalk = party_member::TalkKept() && party_member::LockKeepsMembers(lock) &&
+                              !field_hold::InteractionLock(lock);
+        if (now == party_member::Wait::None && party_member::LeaderWithPlayer() && !ownEvent && !keptTalk &&
+            party_member::WhyHeldByScript(member) == nullptr)
+        {
+            if (pad_table::IdleForMs(seat.index) < kAutoAiIdleMs)
+            {
+                if (party_member::ReturnTo(member, Controller(seat)))
+                {
+                    seat.idleHandedToAi = false;
+                    platform::Log(L"{}'s controller input resumed: member type {} returned from idle AI to its player",
+                                  seat.Name(), party_seat::MemberType(seat.index));
+                }
+                return;
+            }
+            return;  // the member remains with its AI until input resumes
+        }
+        // A leader hand, interaction, or other game-owned hold has begun. Let the established hand/return path below
+        // adopt it rather than allowing this independent idle timer to overrule the game.
+        seat.idleHandedToAi = false;
+    }
     if (seat.handedToAi)
     {
         if (seat.holdHand)
@@ -1519,6 +1556,23 @@ try
         return;
     }
     const party_member::Wait hold = party_member::HoldWait(member);
+    // Give the game's field/battle AI the member after two seconds with no meaningful controller input. This only
+    // runs when the game itself has no scripted hold or leader hand to manage.
+    const std::uint32_t lock = party_member::ControlLockMask();
+    const bool ownEvent = field_hold::InteractionLock(lock) && !views::scene_camera::EventShot();
+    const bool keptTalk = party_member::TalkKept() && party_member::LockKeepsMembers(lock) &&
+                          !field_hold::InteractionLock(lock);
+    if (hold == party_member::Wait::None && party_member::LeaderWithPlayer() && !ownEvent && !keptTalk &&
+        party_member::WhyHeldByScript(member) == nullptr && pad_table::IdleForMs(seat.index) >= kAutoAiIdleMs)
+    {
+        if (party_member::HandToAi(member))
+        {
+            seat.idleHandedToAi = true;
+            platform::Log(L"{}'s controller has been idle for 2 seconds: member type {} handed to AI (input resumes to take it back)",
+                          seat.Name(), party_seat::MemberType(seat.index));
+        }
+        return;
+    }
     // The push-button event answers first while the game's leader is handed (an interaction lock the member stayed
     // through that gained another bit reads as the push-button event when its bit stands): the same backstop. Only while the
     // game's leader is with its AI: a push-button bit standing with the leader on its player would otherwise hand and
