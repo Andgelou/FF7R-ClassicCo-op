@@ -35,9 +35,16 @@ jobs:
 
       - name: Check out UE4SS 4.0.0
         shell: pwsh
+        env:
+          UE4SS_SUBMODULE_TOKEN: ${{ secrets.UE4SS_SUBMODULE_TOKEN }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:UE4SS_SUBMODULE_TOKEN)) {
+            throw "Add the UE4SS_SUBMODULE_TOKEN repository Actions secret. It must be a GitHub token authorized to read Re-UE4SS/UEPseudo."
+          }
           git clone --branch v4.0.0 https://github.com/UE4SS-RE/RE-UE4SS deps/RE-UE4SS
-          git -C deps/RE-UE4SS -c 'url.https://github.com/.insteadOf=git@github.com:' submodule update --init --recursive
+          $authenticatedUrl = "https://x-access-token:$env:UE4SS_SUBMODULE_TOKEN@github.com/"
+          git config --global "url.$authenticatedUrl.insteadOf" "git@github.com:"
+          git -C deps/RE-UE4SS submodule update --init --recursive
 
       - name: Configure CMake
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
