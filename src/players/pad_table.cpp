@@ -736,6 +736,15 @@ try
     {
         g_live[static_cast<std::size_t>(slot)].store(table.live[static_cast<std::size_t>(slot)], std::memory_order_relaxed);
     }
+    const ULONGLONG now = GetTickCount64();
+    const std::uint32_t playing = g_playing.load(std::memory_order_relaxed);
+    for (int slot = 1; slot < kSlots; ++slot)
+    {
+        if ((playing & (1u << slot)) != 0)
+        {
+            g_lastActivity[static_cast<std::size_t>(slot)].store(now, std::memory_order_relaxed);
+        }
+    }
     AwaitReleases();
     ++g_waited;
     ++g_changes;
