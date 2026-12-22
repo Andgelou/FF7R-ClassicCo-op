@@ -1770,8 +1770,7 @@ void Session::HandWithLeader(Seat& seat) noexcept
             return;
         }
         seat.idleHandedToAi = false;
-        seat.idleHandedToAi = false;
-    seat.handedToAi       = party_member::HandToAi(member);
+        seat.handedToAi       = party_member::HandToAi(member);
         seat.returnWaitLogged = false;
         if (seat.handedToAi || !seat.battleHandFailed)
         {
@@ -1818,6 +1817,7 @@ void Session::HandWithLeader(Seat& seat) noexcept
                            seat.Name(), lock);
         return;
     }
+    seat.idleHandedToAi = false;
     seat.handedToAi       = party_member::HandToAi(member);
     seat.returnWaitLogged = false;
     platform::LogDebug(L"{}'s member handed to its AI with the game's leader (lock {:#x}): {}; the member: {}", seat.Name(),
