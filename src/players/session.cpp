@@ -459,7 +459,7 @@ try
             {
                 FollowSlot(seat);
             }
-            if (seat.handedToAi && ticks_ % kHandWatchTicks == 0)
+            if ((seat.handedToAi || seat.idleHandedToAi) && ticks_ % kHandWatchTicks == 0)
             {
                 // Whether a member with its AI moves at all, and what holds it (a walk the level waits on that never
                 // arrives shows here as a member standing still).
@@ -1241,6 +1241,7 @@ void Session::HandForHold(Seat& seat, void* member, party_member::Wait hold, boo
     // A join's hand that faulted is retried by the follow check: still a join's, with no catch-up run.
     joined            = joined || seat.joinedInHold;
     seat.joinedInHold = joined;
+    seat.idleHandedToAi = false;  // a scripted hold now owns this AI hand
     if (hold == party_member::Wait::Guide && !joined)
     {
         world::run_catch_up::BeforeGuide(seat.index, member);  // taken past its own story box: brought back for the run
@@ -1275,10 +1276,11 @@ try
     {
         Seat& seat = seats_[index];
         if (!In(index) || !Seated(index) || seat.handedToAi || party_seat::Member(index) != character ||
-            party_member::HandedToAi(character))
+            (!seat.idleHandedToAi && party_member::HandedToAi(character)))
         {
             continue;
         }
+        seat.idleHandedToAi = false;
         HandForHold(seat, character, party_member::Wait::Animation);
         return seat.handedToAi ? index : 0;
     }
@@ -1292,6 +1294,7 @@ catch (...)
 void Session::ReturnFromHold(Seat& seat, void* member) noexcept
 {
     seat.handedToAi   = false;
+    seat.idleHandedToAi = false;
     seat.holdHand     = false;
     seat.joinedInHold = false;  // the next hold is the seated player's own
     platform::Log(L"{}'s member (type {}) back on its controller: its hold ended ({}): {}; the member: {}", seat.Name(),
@@ -1750,6 +1753,7 @@ void Session::HandWithLeader(Seat& seat) noexcept
     {
         return;
     }
+    seat.idleHandedToAi = false;  // the game's leader hand supersedes the independent idle hand
     // In a battle the member goes with the leader only for a level act's cutscene (a boss's phase change, the battle-win
     // scene), where the battle AI runs the game's leader and the game moves every member to its marks
     // (party_member::BattleSceneHolds). Another lock in a battle (an arena restriction, a summon's event lock) and a
@@ -1860,6 +1864,7 @@ try
         return;
     }
     seat.handedToAi = false;
+    seat.idleHandedToAi = false;
     platform::LogDebug(L"{}'s member back on its controller with the game's leader (lock {:#x}): {}", seat.Name(),
                        party_member::ControlLockMask(), party_member::ReturnTo(member, Controller(seat)) ? L"yes" : L"NO");
 }
@@ -1955,6 +1960,7 @@ try
     {
         const auto type = party_seat::MemberType(seat.index);
         return seat.holdHand    ? std::format(L"handed type {} ({}; {}'s view on it)", type, party_member::Describe(seat.hold), seat.Name())
+               : seat.idleHandedToAi ? std::format(L"handed type {} (idle for 2 seconds; awaiting controller input)", type)
                : seat.handedToAi ? std::format(L"handed type {} (with the game's leader, lock {:#x})", type, party_member::ControlLockMask())
                : seat.ownSwitch  ? std::format(L"playing type {} (their own switch in the fight; the row decides again at its end)", type)
                                  : std::format(L"playing type {}", type);
