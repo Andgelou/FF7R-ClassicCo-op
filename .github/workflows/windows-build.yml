@@ -1,4 +1,5 @@
 name: Windows build
+# Builds the selected branch on a hosted Windows runner.
 
 on:
   push:
