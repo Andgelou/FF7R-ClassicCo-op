@@ -1,0 +1,59 @@
+name: Windows build
+
+on:
+  push:
+    branches:
+      - main
+      - auto-ai-idle-handoff
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out mod
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check out UE4SS 4.0.0
+        shell: pwsh
+        run: |
+          git clone --branch v4.0.0 https://github.com/UE4SS-RE/RE-UE4SS deps/RE-UE4SS
+          git -C deps/RE-UE4SS -c 'url.https://github.com/.insteadOf=git@github.com:' submodule update --init --recursive
+
+      - name: Configure CMake
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build mod and setup utility
+        run: cmake --build build --config Game__Shipping__Win64 --parallel 4
+
+      - name: Run tests
+        run: ctest --test-dir build -C Game__Shipping__Win64 --output-on-failure
+
+      - name: Upload compiled files
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FF7R-ClassicCo-op-Windows-x64
+          path: |
+            build/Game__Shipping__Win64/LocalSplitScreen.dll
+            build/Game__Shipping__Win64/MultiMonitorSetup.exe
+          if-no-files-found: error
+          retention-days: 14
