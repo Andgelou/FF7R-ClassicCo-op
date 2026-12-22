@@ -1471,8 +1471,12 @@ try
         const bool ownEvent = field_hold::InteractionLock(lock) && !views::scene_camera::EventShot();
         const bool keptTalk = party_member::TalkKept() && party_member::LockKeepsMembers(lock) &&
                               !field_hold::InteractionLock(lock);
-        if (now == party_member::Wait::None && party_member::LeaderWithPlayer() && !ownEvent && !keptTalk &&
-            party_member::WhyHeldByScript(member) == nullptr)
+        if (now == party_member::Wait::None &&
+            (ownEvent || keptTalk || views::scene_camera::EventShot() || party_member::WhyHeldByScript(member) != nullptr))
+        {
+            return;  // keep the idle hand through an interaction or event shot; its timer still sees pad input
+        }
+        if (now == party_member::Wait::None && party_member::LeaderWithPlayer())
         {
             if (pad_table::IdleForMs(seat.index) < kAutoAiIdleMs)
             {
