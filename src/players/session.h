@@ -123,7 +123,7 @@ public:
     bool Seated(int seat) const noexcept;
     /// The seat's member is with its AI while the game's leader is (a scene, a field action, the field control
     /// lock), or for its own scripted hold; the seat is kept and comes back when the hand ends.
-    bool HandedToAi(int seat) const noexcept { return SeatBuilt(seat) && seats_[seat].handedToAi; }
+    bool HandedToAi(int seat) const noexcept { return SeatBuilt(seat) && (seats_[seat].handedToAi || seats_[seat].idleHandedToAi); }
     /// The seat's player was asked for and is out until the row's member is free for it.
     bool Awaiting(int seat) const noexcept { return SeatBuilt(seat) && seats_[seat].awaiting; }
     /// The level is about to write a scripted one-shot move on `character` (players/event_move_hand.h): when it is a seat's
