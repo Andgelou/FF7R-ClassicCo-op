@@ -1753,7 +1753,6 @@ void Session::HandWithLeader(Seat& seat) noexcept
     {
         return;
     }
-    seat.idleHandedToAi = false;  // the game's leader hand supersedes the independent idle hand
     // In a battle the member goes with the leader only for a level act's cutscene (a boss's phase change, the battle-win
     // scene), where the battle AI runs the game's leader and the game moves every member to its marks
     // (party_member::BattleSceneHolds). Another lock in a battle (an arena restriction, a summon's event lock) and a
@@ -1770,7 +1769,9 @@ void Session::HandWithLeader(Seat& seat) noexcept
                                               : L"no level cutscene holds the party yet, or a set play runs");
             return;
         }
-        seat.handedToAi       = party_member::HandToAi(member);
+        seat.idleHandedToAi = false;
+        seat.idleHandedToAi = false;
+    seat.handedToAi       = party_member::HandToAi(member);
         seat.returnWaitLogged = false;
         if (seat.handedToAi || !seat.battleHandFailed)
         {
