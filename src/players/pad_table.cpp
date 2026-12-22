@@ -13,6 +13,7 @@
 #include <atomic>
 #include <bit>
 #include <cstdint>
+#include <cstdlib>
 #include <format>
 #include <optional>
 #include <string>
@@ -79,6 +80,7 @@ std::atomic<std::uint32_t>                    g_windowIdle{0};  // bit p: pad p 
 std::atomic<std::uint32_t>                    g_muted{0};       // bit p: pad p is muted (pad_rules::Muted)
 std::atomic<std::uint32_t>                    g_present{0};     // bit p: pad p answered its last read
 std::atomic<std::uint32_t>                    g_playing{1};     // the slots a player holds (SetPlaying)
+std::array<std::atomic<ULONGLONG>, kSlots>    g_lastActivity{}; // last meaningful physical-pad input, by player slot
 
 // Game thread.
 std::array<Pad, kPads>            g_pads{};
@@ -191,10 +193,14 @@ void NotePresent(int pad, bool present) noexcept
 /// One read of `pad` answering `slot`, on the game thread: its new presses, the opener and B's tap or hold to the
 /// listener (an idle pad's too: its window's keys); then the idle, the let-go and the Start gate. `raw` is its buttons
 /// as XInput bits, `left` and `right` its triggers.
-Shown Rule(int pad, int slot, std::uint16_t raw, std::uint8_t left, std::uint8_t right) noexcept
+Shown Rule(int pad, int slot, std::uint16_t raw, std::uint8_t left, std::uint8_t right, bool sticksActive) noexcept
 {
     Pad&               p   = g_pads[static_cast<std::size_t>(pad)];
     const std::int64_t now = NowMs();
+    if (slot > 0 && slot < kSlots && (raw != 0 || left > 30 || right > 30 || sticksActive))
+    {
+        g_lastActivity[static_cast<std::size_t>(slot)].store(static_cast<ULONGLONG>(now), std::memory_order_relaxed);
+    }
     // The listener only notes them (a table change inside the poll would lose its re-check).
     const rules::Gated gated   = rules::Gate(p.hold, raw, now);
     const auto         pressed = static_cast<std::uint16_t>(raw & ~p.last);
@@ -292,8 +298,14 @@ DWORD WINAPI GetStateFor(DWORD slot, XINPUT_STATE* state) noexcept
         return result;
     }
     NotePresent(user, true);
-    const Shown shown = Rule(user, static_cast<int>(slot), state->Gamepad.wButtons, state->Gamepad.bLeftTrigger,
-                             state->Gamepad.bRightTrigger);
+    const auto& gamepad = state->Gamepad;
+    constexpr SHORT kStickDeadzone = 8000;
+    const bool sticksActive = std::abs(static_cast<int>(gamepad.sThumbLX)) > kStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbLY)) > kStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbRX)) > kStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbRY)) > kStickDeadzone;
+    const Shown shown = Rule(user, static_cast<int>(slot), gamepad.wButtons, gamepad.bLeftTrigger,
+                             gamepad.bRightTrigger, sticksActive);
     if (shown.idle)
     {
         state->Gamepad = XINPUT_GAMEPAD{};
@@ -479,11 +491,21 @@ int ReadStateFor(std::int32_t handle, std::uint8_t* data) noexcept
         return result;  // the game skips this frame
     }
     std::uint8_t triggers[2] = {0, 0};
+    std::uint8_t sticks[4] = {kStickCentre, kStickCentre, kStickCentre, kStickCentre};
     platform::Read(data + facts::kPadDataTriggers, triggers);
+    const bool sticksReadable = platform::Read(data + facts::kPadDataSticks, sticks);
+    bool sticksActive = false;
+    if (sticksReadable)
+    {
+        for (const std::uint8_t axis : sticks)
+        {
+            sticksActive = sticksActive || std::abs(static_cast<int>(axis) - static_cast<int>(kStickCentre)) > 24;
+        }
+    }
     // Ruled on the record's slot: the controller id its presses reach the game with, also while a move waits for a
     // handle not yet seen (the record then keeps its own pad).
     const std::uint16_t raw   = rules::FromPlayStation(buttons);
-    const Shown         shown = Rule(pad, slot, raw, triggers[0], triggers[1]);
+    const Shown         shown = Rule(pad, slot, raw, triggers[0], triggers[1], sticksActive);
     if (shown.idle)
     {
         IdlePlayStation(data);
@@ -814,10 +836,30 @@ void Listen(Listener listener) noexcept
     g_listener.store(listener, std::memory_order_relaxed);
 }
 
+std::uint64_t IdleForMs(int slot) noexcept
+{
+    if (slot <= 0 || slot >= kSlots)
+    {
+        return 0;
+    }
+    const ULONGLONG now = GetTickCount64();
+    const ULONGLONG last = g_lastActivity[static_cast<std::size_t>(slot)].load(std::memory_order_relaxed);
+    return last == 0 || now < last ? now : now - last;
+}
+
 void SetPlaying(std::uint32_t slots) noexcept
 try
 {
-    g_playing.store(slots | 1u, std::memory_order_relaxed);
+    const std::uint32_t playing = slots | 1u;
+    const std::uint32_t added = playing & ~g_playing.exchange(playing, std::memory_order_relaxed);
+    const ULONGLONG now = GetTickCount64();
+    for (int slot = 1; slot < kSlots; ++slot)
+    {
+        if ((added & (1u << slot)) != 0)
+        {
+            g_lastActivity[static_cast<std::size_t>(slot)].store(now, std::memory_order_relaxed);
+        }
+    }
     ApplyIdle(g_windowIdle.load(), rules::MutedPads(Table(), slots | 1u, g_present.load()), L"the players");
 }
 catch (...)
