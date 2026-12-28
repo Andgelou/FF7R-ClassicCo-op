@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - auto-ai-idle-handoff
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -16,13 +19,25 @@ concurrency:
 
 jobs:
   build:
-    name: Build and test (Windows x64)
-    runs-on: windows-latest
+    name: Build, test, and package (Windows x64)
+    # Forked pull requests cannot access the private UE4SS submodule token.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
     timeout-minutes: 90
 
     steps:
       - name: Check out mod
         uses: actions/checkout@v4
+
+      - name: Check out UE4SS 4.0.0 (including submodules)
+        uses: actions/checkout@v4
+        with:
+          repository: UE4SS-RE/RE-UE4SS
+          ref: v4.0.0
+          path: deps/RE-UE4SS
+          fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.UEPSEUDO_PAT }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,35 +47,17 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Check out UE4SS 4.0.0
-        shell: pwsh
-        env:
-          UE4SS_SUBMODULE_TOKEN: ${{ secrets.UE4SS_SUBMODULE_TOKEN }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:UE4SS_SUBMODULE_TOKEN)) {
-            throw "Add the UE4SS_SUBMODULE_TOKEN repository Actions secret. It must be a GitHub token authorized to read Re-UE4SS/UEPseudo."
-          }
-          git clone --branch v4.0.0 https://github.com/UE4SS-RE/RE-UE4SS deps/RE-UE4SS
-          $authenticatedUrl = "https://x-access-token:$env:UE4SS_SUBMODULE_TOKEN@github.com/"
-          git config --global "url.$authenticatedUrl.insteadOf" "git@github.com:"
-          git -C deps/RE-UE4SS submodule update --init --recursive
-
       - name: Configure CMake
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 
-      - name: Build mod and setup utility
-        run: cmake --build build --config Game__Shipping__Win64 --parallel 4
+      - name: Build, run tests, and create release ZIP
+        run: python package.py
 
-      - name: Run tests
-        run: ctest --test-dir build -C Game__Shipping__Win64 --output-on-failure
-
-      - name: Upload compiled files
+      - name: Upload packaged build
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: FF7R-ClassicCo-op-Windows-x64
-          path: |
-            build/Game__Shipping__Win64/LocalSplitScreen.dll
-            build/Game__Shipping__Win64/MultiMonitorSetup.exe
+          path: dist/*.zip
           if-no-files-found: error
           retention-days: 14
