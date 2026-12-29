@@ -381,6 +381,17 @@ inline constexpr Option kResponsivenessThree{  // players/seat_responsiveness
     L"Set camera responsiveness for Player 3. The higher the number, the more responsive the camera will be.",
     false, false, true};
 
+inline constexpr Option kDummyControllerTwo{  // players/player_window
+    L"Players", L"dummy-controller.player-2", kOnOffWords, L"off",
+    L"join player 2 through the mod's normal join path without a physical controller; the character is handed to its AI after the idle delay",
+    true, L"Dummy Controller (Player 2)", kOnOffLabels,
+    L"Automatically adds Player 2 using a neutral, software-only controller identity. No buttons or movement are generated. Experimental; off by default."};
+inline constexpr Option kDummyControllerThree{  // players/player_window
+    L"Players", L"dummy-controller.player-3", kOnOffWords, L"off",
+    L"join player 3 through the mod's normal join path without a physical controller; the character is handed to its AI after the idle delay",
+    true, L"Dummy Controller (Player 3)", kOnOffLabels,
+    L"Automatically adds Player 3 using a neutral, software-only controller identity. No buttons or movement are generated. Experimental; off by default."};
+
 inline constexpr Option kConsole{  // mod.cpp, control/remote
     L"Development", L"console", kOnOffWords, L"off",
     L"the development console on 127.0.0.1:4418, for tools/game.py: on opens it at the next start; off (the default) opens no "
@@ -395,7 +406,7 @@ inline constexpr std::array kOptions{&kMultiMonitor, &kMonitors,    &kColumnOrde
                                      &kVerticalFov,  &kHudScale,    &kHudScaleTwo,  &kHudScaleThree,  &kMenuSlow,         &kBattleWarps,
                                      &kEnemyDamage,  &kEnemyHp,     &kBossHp,
                                      &kEnemyStagger, &kExpGain,     &kApGain,       &kLeadHolder,     &kAreaLevels,       &kTalkGather,
-                                     &kTalkFollow,   &kBugReport,   &kResponsivenessTwo, &kResponsivenessThree, &kConsole};
+                                     &kTalkFollow,   &kBugReport,   &kResponsivenessTwo, &kResponsivenessThree, &kDummyControllerTwo, &kDummyControllerThree, &kConsole};
 
 /// The option is a row of the table (Of and Why answer by the row).
 consteval bool Listed(const Option& option)
@@ -410,7 +421,7 @@ static_assert(Listed(kMultiMonitor) && Listed(kMonitors) && Listed(kColumnOrder)
                   Listed(kHorizontalFov) && Listed(kVerticalFov) && Listed(kHudScale) && Listed(kHudScaleTwo) && Listed(kHudScaleThree) && Listed(kMenuSlow) && Listed(kBattleWarps) && Listed(kEnemyDamage) && Listed(kEnemyHp) && Listed(kBossHp) &&
                   Listed(kEnemyStagger) && Listed(kExpGain) && Listed(kApGain) && Listed(kLeadHolder) && Listed(kAreaLevels) &&
                   Listed(kTalkGather) && Listed(kTalkFollow) && Listed(kBugReport) && Listed(kResponsivenessTwo) &&
-                  Listed(kResponsivenessThree) &&
+                  Listed(kResponsivenessThree) && Listed(kDummyControllerTwo) && Listed(kDummyControllerThree) &&
                   Listed(kConsole),
               "every option is a row of kOptions");
 
