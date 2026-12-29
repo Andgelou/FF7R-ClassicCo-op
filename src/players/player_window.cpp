@@ -5,6 +5,7 @@
 #include <Unreal/CoreUObject/UObject/Class.hpp>
 #include <Unreal/UObject.hpp>
 
+#include "control/registry.h"
 #include "engine_facts.h"
 #include "hud/save_notice.h"
 #include "hud/view_prompt.h"
@@ -50,6 +51,9 @@ namespace text  = player_window_text;
 constexpr int kSeats = rules::kSeats;
 constexpr int kTitleClaimedSeconds = 4;  // the notice after a press on the title: which controller plays player 1
 constexpr unsigned kStepCheckTicks = 15;  // ticks between re-checks of an open window's character arrows
+constexpr int kAutoJoinUser = pad::kKeyboardPad + 1;  // private request token; never a real input device
+bool g_dummyController[3]{};
+std::array<std::uint64_t, 3> g_dummyJoinRetryAt{};
 
 struct Event
 {
@@ -696,6 +700,27 @@ void WindowInput(const Frame& frame, const Event& e, int seat)
 
 bool Install() noexcept
 {
+    namespace settings = platform::settings;
+    for (const auto& entry : {std::pair{1, &settings::kDummyControllerTwo},
+                              std::pair{2, &settings::kDummyControllerThree}})
+    {
+        const int seat = entry.first;
+        const auto* option = entry.second;
+        g_dummyController[static_cast<std::size_t>(seat)] = settings::Of(*option).word == L"on";
+        control::RegisterOption(
+            *option,
+            [seat, option](const std::wstring& word) {
+                if (word != L"on" && word != L"off")
+                {
+                    return control::Outcome{false, L"choose on or off"};
+                }
+                g_dummyController[static_cast<std::size_t>(seat)] = word == L"on";
+                g_dummyJoinRetryAt[static_cast<std::size_t>(seat)] = 0;
+                settings::Save(*option, word);
+                return control::Outcome{};
+            },
+            [seat] { return std::wstring(g_dummyController[static_cast<std::size_t>(seat)] ? L"on" : L"off"); });
+    }
     pad_table::Listen(&Note);
     keyboard_keys::Listen(&Note);
     g_installed = true;
@@ -740,6 +765,14 @@ try
     {
         if (j.seat < 0)
         {
+            continue;
+        }
+        if (j.user == kAutoJoinUser)
+        {
+            // Use the same queued join and Session::Join path, without a physical device or an input prompt.
+            g_session->Join(j.seat);
+            platform::Log(L"player window: the neutral dummy controller joins as player {}", j.seat + 1);
+            j = JoinAsk{};
             continue;
         }
         pad_table::Set(rules::WithDeviceOn(pad_table::Table(), j.user, j.seat), L"a pad or the keyboard joins as a new player");
@@ -791,6 +824,29 @@ try
         g_dropped = 0;
     }
     g_playing = frame.seatIds | 1u;
+    // Queue through the existing player-window join flow. The private token is never routed to an input device.
+    for (int seat = 1; seat <= kSeatsBuilt; ++seat)
+    {
+        const auto at = static_cast<std::size_t>(seat);
+        if (!g_dummyController[at] || SeatHeld(seat) || NowMs() < static_cast<std::int64_t>(g_dummyJoinRetryAt[at]))
+        {
+            continue;
+        }
+        const bool queued = std::any_of(g_joins.begin(), g_joins.end(), [seat](const JoinAsk& j) { return j.seat == seat; });
+        if (!queued)
+        {
+            for (JoinAsk& request : g_joins)
+            {
+                if (request.seat < 0)
+                {
+                    request = {seat, kAutoJoinUser};
+                    g_dummyJoinRetryAt[at] = static_cast<std::uint64_t>(NowMs() + 3000);
+                    platform::Log(L"player window: dummy controller queued for player {}", seat + 1);
+                    break;
+                }
+            }
+        }
+    }
     hud::save_notice::Tick();  // the title's notice of which controller plays player 1, while it is due
     const players::game_state::Snapshot& state = players::game_state::Current();
     const bool title = state.valid && views::whole_screen::IsTitle(state.location);
