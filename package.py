@@ -66,10 +66,10 @@ def game_config() -> list[tuple[str, bytes]]:
     for path in sorted(p for p in GAME_CONFIG.rglob("*") if p.is_file()):
         data = path.read_bytes()
         if path.name == "UE4SS-settings.ini":
-            data, load_count = re.subn(rb"(?m)^HookLoadMap\\s*=\\s*1[ \\t]*(?=\\r?$)", b"HookLoadMap = 0", data)
+            data, load_count = re.subn(rb"(?m)^HookLoadMap\s*=\s*1[ \t]*(?=\r?$)", b"HookLoadMap = 0", data)
             if load_count != 1:
                 sys.exit(f"{path.relative_to(ROOT)}: expected one 'HookLoadMap = 1' line, found {load_count}")
-            data, console_count = re.subn(rb"(?m)^ConsoleEnabled\\s*=\\s*1[ \\t]*(?=\\r?$)", b"ConsoleEnabled = 0", data)
+            data, console_count = re.subn(rb"(?m)^ConsoleEnabled\s*=\s*1[ \t]*(?=\r?$)", b"ConsoleEnabled = 0", data)
             if console_count != 1:
                 sys.exit(f"{path.relative_to(ROOT)}: expected one 'ConsoleEnabled = 1' line, found {console_count}")
         files.append((f"ue4ss/{path.relative_to(GAME_CONFIG).as_posix()}", data))
@@ -97,7 +97,7 @@ def main() -> int:
     for path in packed:
         if not path.exists():
             sys.exit(f"not built: {path.relative_to(ROOT)}")
-    wide = (version + "\\0").encode("utf-16-le")
+    wide = (version + "\0").encode("utf-16-le")
     for path in packed:
         if wide not in path.read_bytes():
             sys.exit(f"{path.relative_to(ROOT)} is not version {version}: build first")
