@@ -44,7 +44,7 @@ struct SectionText
     const wchar_t* label;
     const wchar_t* help;
 };
-inline constexpr std::array<SectionText, 4> kSections{{
+inline constexpr std::array<SectionText, 5> kSections{{
     {L"Views", L"Screens", L"Settings pertaining to how the players' views are arranged on one or more displays."},
     {L"Battle", L"Battle", L"Various settings related to combat."},
     {L"Experimental", L"Experimental", L"Neat features that have not been totally confirmed to be bug-free."},
