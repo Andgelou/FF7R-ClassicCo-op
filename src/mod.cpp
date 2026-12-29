@@ -86,8 +86,21 @@ struct AtbSequence { unsigned phase = 0; std::uint64_t due = 0; std::uint64_t re
 std::array<AtbSequence, 3> g_atbSequences{};
 void TickAutomaticAtb(lss::players::Session& session) noexcept
 {
-    if (!g_automaticAtb) return;
     const std::uint64_t now = GetTickCount64();
+    if (!g_automaticAtb)
+    {
+        for (int seat = 1; seat <= lss::players::kSeatsBuilt; ++seat)
+        {
+            auto& sequence = g_atbSequences[static_cast<std::size_t>(seat)];
+            if (sequence.phase != 0)
+            {
+                lss::players::pad_buttons::SetAction(static_cast<unsigned>(seat), L"Gamepad_FaceButton_Top", false);
+                lss::players::pad_buttons::SetAction(static_cast<unsigned>(seat), L"Gamepad_LeftShoulder", false);
+                sequence.phase = 0;
+            }
+        }
+        return;
+    }
     for (int seat = 1; seat <= lss::players::kSeatsBuilt; ++seat)
     {
         auto& sequence = g_atbSequences[static_cast<std::size_t>(seat)];
