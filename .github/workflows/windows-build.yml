@@ -25,6 +25,9 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: windows-2022
     timeout-minutes: 90
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
 
     steps:
       - name: Check out mod
@@ -40,6 +43,9 @@ jobs:
           submodules: recursive
           token: ${{ secrets.UEPSEUDO_PAT }}
 
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -49,10 +55,14 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Configure CMake
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
       - name: Build, run tests, and create release ZIP
         run: python package.py
+
+      - name: Show compiler cache statistics
+        if: always()
+        run: sccache --show-stats
 
       - name: Upload packaged build
         if: success()
