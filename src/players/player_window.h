@@ -40,6 +40,7 @@ bool Install() noexcept;
 void Remove() noexcept;
 /// The session whose players the windows step, name, join and take out. Set once after the install; game thread.
 void SetSession(Session* session) noexcept;
+bool DummyControllerEnabled(int seat) noexcept;
 
 /// Player 1's window shows (open, or a note): the copies' columns get HUD passes of their own, so it is not on them.
 bool PlayerOneShown() noexcept;

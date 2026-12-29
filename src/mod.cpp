@@ -43,6 +43,8 @@
 #include "players/pad_table.h"
 #include "players/event_move_hand.h"
 #include "players/player_window.h"
+#include "players/pad_buttons.h"
+#include "battle/member_state.h"
 #include "players/split_switch.h"
 #include "players/split_render.h"
 #include "render/frame_watch.h"
@@ -79,6 +81,41 @@ namespace {
 constexpr const wchar_t* kVersion = L"1.4.0-idle-ai-handoff";  // the one version string (the log, UE4SS and the setup app)
 
 using lss::platform::Log;
+bool g_automaticAtb = false;
+struct AtbSequence { unsigned phase = 0; std::uint64_t due = 0; std::uint64_t retry = 0; };
+std::array<AtbSequence, 3> g_atbSequences{};
+void TickAutomaticAtb(lss::players::Session& session) noexcept
+{
+    if (!g_automaticAtb) return;
+    const std::uint64_t now = GetTickCount64();
+    for (int seat = 1; seat <= lss::players::kSeatsBuilt; ++seat)
+    {
+        auto& sequence = g_atbSequences[static_cast<std::size_t>(seat)];
+        const unsigned user = static_cast<unsigned>(seat);
+        if (sequence.phase != 0)
+        {
+            if (now < sequence.due) continue;
+            bool ok = true;
+            if (sequence.phase == 1) ok = lss::players::pad_buttons::SetAction(user, L"Gamepad_FaceButton_Top", true);
+            else if (sequence.phase == 2) ok = lss::players::pad_buttons::SetAction(user, L"Gamepad_FaceButton_Top", false);
+            else if (sequence.phase == 3) ok = lss::players::pad_buttons::SetAction(user, L"Gamepad_LeftShoulder", false);
+            if (!ok) {
+                lss::players::pad_buttons::SetAction(user, L"Gamepad_FaceButton_Top", false);
+                lss::players::pad_buttons::SetAction(user, L"Gamepad_LeftShoulder", false);
+                sequence.phase = 0; sequence.retry = now + 1500; continue;
+            }
+            ++sequence.phase;
+            if (sequence.phase > 3) { sequence.phase = 0; sequence.retry = now + 1500; }
+            else sequence.due = now + 50;
+            continue;
+        }
+        if (now < sequence.retry || !session.In(seat) || !session.Seated(seat) ||
+            !session.IdleHandedToAi(seat) || !lss::players::player_window::DummyControllerEnabled(seat) ||
+            !lss::battle::member_state::ActionState(session.RowActor(seat)).has_value()) continue;
+        if (!lss::players::pad_buttons::SetAction(user, L"Gamepad_LeftShoulder", true)) continue;
+        sequence.phase = 1; sequence.due = now + 50;
+    }
+}
 namespace Hook = RC::Unreal::Hook;
 
 bool GameHasFocus() noexcept
@@ -292,6 +329,14 @@ public:
         }
         lss::players::player_window::SetSession(&session_);
         lss::players::event_move_hand::SetSession(&session_);
+        g_automaticAtb = lss::platform::settings::Of(lss::platform::settings::kAutomaticAtb).word == L"on";
+        lss::control::RegisterOption(lss::platform::settings::kAutomaticAtb,
+            [](const std::wstring& word) {
+                if (word != L"on" && word != L"off") return lss::control::Outcome{false, L"choose on or off"};
+                g_automaticAtb = word == L"on";
+                lss::platform::settings::Save(lss::platform::settings::kAutomaticAtb, word);
+                return lss::control::Outcome{};
+            }, [] { return std::wstring(g_automaticAtb ? L"on" : L"off"); });
         RegisterSessionCommands(session_);
         lss::views::column_source::RegisterCommands(singleViewChoice_);
         // The development console opens only when the settings file asks for it: a player's game opens no port.
@@ -352,6 +397,7 @@ private:
         lss::players::pad_table::SetPlaying(session_.SeatIds());
         lss::modules::TickBeforeSession(CameraManagerOf(0));
         session_.Tick();
+        TickAutomaticAtb(session_);
         // The columns' tick (modules.h): the span, the layout and the mirrors toward the columns the frame shows.
         const lss::modules::Columns columns = lss::modules::TickColumns({.playersIn = 1 + session_.Count(),
                                                                          .seatIds   = session_.SeatIds(),

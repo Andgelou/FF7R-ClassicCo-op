@@ -1105,6 +1105,23 @@ ButtonScope::~ButtonScope()
     }
 }
 
+bool SetAction(unsigned user, std::wstring_view action, bool down) noexcept
+{
+    if (!OwnPad(user) || !OnGameThread() || g_inScope || action.empty()) return false;
+    auto* owner = Owner();
+    auto* view = owner != nullptr ? ViewFor(user, owner) : nullptr;
+    if (view == nullptr) return false;
+    bool found = false;
+    const auto set = [&](const action_tables::Shape& shape, std::vector<action_tables::State>& states) {
+        for (std::size_t i = 0; i < shape.names.size(); ++i) {
+            if (shape.names[i] == 0 || platform::NameText(shape.names[i]) != action) continue;
+            states[i][1] = down ? 1 : 0; states[i][2] = down ? 1 : 0; states[i][3] = 1; found = true;
+        }
+    };
+    try { set(view->rawShape, view->raw); set(view->uiShape, view->ui); } catch (...) { return false; }
+    return found;
+}
+
 void SetUiContext(UiContext context) noexcept
 {
     g_ui = context;

@@ -19,6 +19,12 @@ Local split-screen co-op for up to three players in FINAL FANTASY VII REMAKE INT
 
 The mod writes its settings to `LocalSplitScreen.ini` in that folder.
 
+## Automatic ATB shortcuts
+
+The experimental **Automatic ATB** option is off by default. When enabled, a dummy-controlled player whose character has been handed to AI for idleness periodically sends the character's **L1 + Triangle** shortcut through that player's private input state while its battle component is active. The game's own shortcut mapping and ATB checks decide whether the action can execute; the mod does not invoke abilities directly.
+
+Enable it in the Co-op settings or with the `automatic-atb on` console command.
+
 ## Automatic AI handoff for idle players
 
 Players 2 and 3 are handed to the game's own AI after **2 seconds without meaningful input**. The timer is independent for each player and resets whenever their assigned input is used. Supported activity includes gamepad buttons, triggers and analog sticks (XInput and the supported PlayStation pad reader), plus keyboard keys, mouse buttons, wheel input and mouse-look movement when the keyboard and mouse are routed to that player. When input resumes, the character returns to its player as soon as the game is not using that character for a scripted hold or scene. This works in both the field and combat; it does not enable or depend on Classic Battle Mode. Player 1 is unaffected.

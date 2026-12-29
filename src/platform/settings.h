@@ -386,6 +386,12 @@ inline constexpr Option kDummyControllerTwo{  // players/player_window
     L"join player 2 through the mod's normal join path without a physical controller; the character is handed to its AI after the idle delay",
     true, L"Dummy Controller (Player 2)", kOnOffLabels,
     L"Automatically adds Player 2 using a neutral, software-only controller identity. No buttons or movement are generated. Experimental; off by default."};
+inline constexpr Option kAutomaticAtb{
+    L"Players", L"automatic-atb", kOnOffWords, L"off",
+    L"send the dummy-controlled AI character's L1 + Triangle shortcut in battle; the game validates the shortcut and ATB",
+    true, L"Automatic ATB", kOnOffLabels,
+    L"Periodically tries the character's L1 + Triangle shortcut while its dummy-controlled character is AI-driven in battle. The game handles shortcut mapping and ATB validation. Experimental; off by default."};
+
 inline constexpr Option kDummyControllerThree{  // players/player_window
     L"Players", L"dummy-controller.player-3", kOnOffWords, L"off",
     L"join player 3 through the mod's normal join path without a physical controller; the character is handed to its AI after the idle delay",
@@ -406,7 +412,7 @@ inline constexpr std::array kOptions{&kMultiMonitor, &kMonitors,    &kColumnOrde
                                      &kVerticalFov,  &kHudScale,    &kHudScaleTwo,  &kHudScaleThree,  &kMenuSlow,         &kBattleWarps,
                                      &kEnemyDamage,  &kEnemyHp,     &kBossHp,
                                      &kEnemyStagger, &kExpGain,     &kApGain,       &kLeadHolder,     &kAreaLevels,       &kTalkGather,
-                                     &kTalkFollow,   &kBugReport,   &kResponsivenessTwo, &kResponsivenessThree, &kDummyControllerTwo, &kDummyControllerThree, &kConsole};
+                                     &kTalkFollow,   &kBugReport,   &kResponsivenessTwo, &kResponsivenessThree, &kDummyControllerTwo, &kDummyControllerThree, &kAutomaticAtb, &kConsole};
 
 /// The option is a row of the table (Of and Why answer by the row).
 consteval bool Listed(const Option& option)
@@ -422,7 +428,7 @@ static_assert(Listed(kMultiMonitor) && Listed(kMonitors) && Listed(kColumnOrder)
                   Listed(kEnemyStagger) && Listed(kExpGain) && Listed(kApGain) && Listed(kLeadHolder) && Listed(kAreaLevels) &&
                   Listed(kTalkGather) && Listed(kTalkFollow) && Listed(kBugReport) && Listed(kResponsivenessTwo) &&
                   Listed(kResponsivenessThree) && Listed(kDummyControllerTwo) && Listed(kDummyControllerThree) &&
-                  Listed(kConsole),
+                  Listed(kAutomaticAtb) && Listed(kConsole),
               "every option is a row of kOptions");
 
 /// Where an option's word came from.

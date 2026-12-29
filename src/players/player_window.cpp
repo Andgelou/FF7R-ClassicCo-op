@@ -736,6 +736,10 @@ void SetSession(Session* session) noexcept
 {
     g_session = session;
 }
+bool DummyControllerEnabled(int seat) noexcept
+{
+    return seat >= 1 && seat < kSeats && g_dummyController[static_cast<std::size_t>(seat)];
+}
 
 bool PlayerOneShown() noexcept
 {

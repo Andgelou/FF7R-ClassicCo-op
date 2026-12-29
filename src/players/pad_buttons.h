@@ -41,6 +41,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace lss::platform {
 class GameImage;
@@ -57,6 +58,7 @@ void Remove() noexcept;
 /// copy (0: the game's own state everywhere). Bit 0 is ignored. A pad newly in starts from nothing held; a pad that
 /// stays keeps its copy.
 void SetPads(std::uint32_t pads) noexcept;
+bool SetAction(unsigned user, std::wstring_view action, bool down) noexcept;
 
 /// Each further pad's copy for the length of one engine call of its player. Game thread; does not nest.
 class ButtonScope
