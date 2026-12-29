@@ -828,6 +828,21 @@ void Tick(void* self, float deltaTime, void* slateApp, void* cursor)
         g_tick(self, deltaTime, slateApp, cursor);
         return;
     }
+    // A held keyboard key or mouse button remains active even if the OS sends no further key-repeat event.
+    for (const auto& key : g_keyboardDown)
+    {
+        if (key.name != 0 && key.id > 0 && OwnPad(static_cast<unsigned>(key.id)))
+        {
+            pad_table::NoteActivity(key.id);
+        }
+    }
+    for (const auto& button : g_mouseHeld)
+    {
+        if (button.name != 0 && button.id > 0 && OwnPad(static_cast<unsigned>(button.id)))
+        {
+            pad_table::NoteActivity(button.id);
+        }
+    }
     if (g_openers[0] == 0 && ReadOpeners())
     {
         platform::Log(L"pad buttons: the menu openers' names read; every pad opens the game's menus");

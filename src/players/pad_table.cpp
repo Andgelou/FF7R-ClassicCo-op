@@ -197,7 +197,7 @@ Shown Rule(int pad, int slot, std::uint16_t raw, std::uint8_t left, std::uint8_t
 {
     Pad&               p   = g_pads[static_cast<std::size_t>(pad)];
     const std::int64_t now = NowMs();
-    if (slot > 0 && slot < kSlots && (raw != 0 || left > 30 || right > 30 || sticksActive))
+    if (slot > 0 && slot < kSlots && (raw != 0 || left > XINPUT_GAMEPAD_TRIGGER_THRESHOLD || right > XINPUT_GAMEPAD_TRIGGER_THRESHOLD || sticksActive))
     {
         g_lastActivity[static_cast<std::size_t>(slot)].store(static_cast<ULONGLONG>(now), std::memory_order_relaxed);
     }
@@ -299,11 +299,12 @@ DWORD WINAPI GetStateFor(DWORD slot, XINPUT_STATE* state) noexcept
     }
     NotePresent(user, true);
     const auto& gamepad = state->Gamepad;
-    constexpr SHORT kStickDeadzone = 8000;
-    const bool sticksActive = std::abs(static_cast<int>(gamepad.sThumbLX)) > kStickDeadzone ||
-                              std::abs(static_cast<int>(gamepad.sThumbLY)) > kStickDeadzone ||
-                              std::abs(static_cast<int>(gamepad.sThumbRX)) > kStickDeadzone ||
-                              std::abs(static_cast<int>(gamepad.sThumbRY)) > kStickDeadzone;
+    constexpr SHORT kLeftStickDeadzone = XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE;
+    constexpr SHORT kRightStickDeadzone = XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE;
+    const bool sticksActive = std::abs(static_cast<int>(gamepad.sThumbLX)) > kLeftStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbLY)) > kLeftStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbRX)) > kRightStickDeadzone ||
+                              std::abs(static_cast<int>(gamepad.sThumbRY)) > kRightStickDeadzone;
     const Shown shown = Rule(user, static_cast<int>(slot), gamepad.wButtons, gamepad.bLeftTrigger,
                              gamepad.bRightTrigger, sticksActive);
     if (shown.idle)
