@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-sccache",
+      "displayName": "Windows x64 (Ninja Multi-Config + sccache)",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER_LAUNCHER": "sccache",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "sccache"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-sccache-build",
+      "configurePreset": "windows-sccache",
+      "configuration": "Game__Shipping__Win64"
+    }
+  ]
+}

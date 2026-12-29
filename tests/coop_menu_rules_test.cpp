@@ -54,7 +54,7 @@ void EveryOptionHasMenuText()
 void PageFromTheTable()
 {
     const auto page = BuildPage();
-    EXPECT(page.size() == 4);  // Screens, Battle, Experimental, Support
+    EXPECT(page.size() == 5);  // Screens, Battle, Experimental, Support, Players
     EXPECT(page.size() <= kCategoryKeys.size());
     std::set<int>          rows;
     std::set<std::uint8_t> keys;
@@ -79,6 +79,10 @@ void PageFromTheTable()
     EXPECT(rows.size() == onPage);
     EXPECT(std::wcscmp(page[0].text.label, L"Screens") == 0);
     EXPECT(std::wcscmp(page[2].text.label, L"Experimental") == 0);
+    EXPECT(std::wcscmp(page[3].text.label, L"Save Bug Report") == 0);
+    EXPECT(std::wcscmp(page[4].text.label, L"Players") == 0);
+    EXPECT(page[4].key == 4);
+    EXPECT(page[4].options == (std::vector<int>{25, 26}));
     EXPECT(page[0].options == (std::vector<int>{0, 2, 3, 4, 5, 6, 7, 8, 9}));  // 1 is the monitors, set by the setup app
 }
 

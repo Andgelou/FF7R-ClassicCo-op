@@ -77,7 +77,7 @@ void TableConsistent()
             open = option->section;
         }
     }
-    EXPECT(kOptions.size() == 26);
+    EXPECT(kOptions.size() == 28);
     // The HUD size: 0.75 to 1.50 in steps of 0.05, 1.00 (today's) by default, each word naming its factor.
     EXPECT(kHudScale.words.size() == 16 && std::wcscmp(kHudScale.fallback, L"1.00") == 0);
     EXPECT(std::wcscmp(kHudScaleWords.front(), L"0.75") == 0 && std::wcscmp(kHudScaleWords.back(), L"1.50") == 0);
@@ -90,6 +90,13 @@ void TableConsistent()
     // The console: off by default, in the file only (no Co-op page row).
     EXPECT(std::wcscmp(kConsole.fallback, L"off") == 0 && kConsole.fileOnly && !OnCoopPage(kConsole));
     EXPECT(kLeadHolder.experimental && std::wcscmp(kLeadHolder.fallback, L"keeps") == 0);
+    // Dummy players: independent, experimental, off by default, and listed on the Players page.
+    for (const Option* dummy : {&kDummyControllerTwo, &kDummyControllerThree})
+    {
+        EXPECT(dummy->experimental && std::wcscmp(dummy->section, L"Players") == 0);
+        EXPECT(std::wcscmp(dummy->fallback, L"off") == 0);
+        EXPECT(dummy->words.size() == 2 && OnCoopPage(*dummy));
+    }
     // The battle's gathering: off by default (the players' characters stay where they are); on is the game's own warps.
     EXPECT(std::wcscmp(kBattleWarps.fallback, L"off") == 0 && kBattleWarps.words.size() == 2);
     // The battle multipliers: the file's words plain, the page's values read "times".

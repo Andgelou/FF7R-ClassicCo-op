@@ -31,13 +31,17 @@ The build compiles UE4SS from its source, which must be the release the game run
 ```
 git clone --branch v4.0.0 https://github.com/UE4SS-RE/RE-UE4SS deps/RE-UE4SS
 git -C deps/RE-UE4SS -c url."https://github.com/".insteadOf="git@github.com:" submodule update --init --recursive
-cmake -S . -B build -G "Visual Studio 17 2022"
-cmake --build build --config Game__Shipping__Win64
+# From a Visual Studio 2022 Developer PowerShell/Command Prompt:
+cmake --preset windows-sccache
+cmake --build --preset windows-sccache-build
 ctest --test-dir build -C Game__Shipping__Win64 --output-on-failure
 ```
 
 This gives `LocalSplitScreen.dll` and `MultiMonitorSetup.exe` in `build/Game__Shipping__Win64/`, and the host tests.
-The first build takes a while; later ones only rebuild the mod.
+The preset uses Ninja Multi-Config and `sccache` as the compiler launcher. The GitHub Actions workflow stores
+that compiler cache in the Actions cache service: the first build populates it, and later builds can reuse matching
+compiler outputs. A cache-statistics check makes the workflow fail if the compiler never actually calls `sccache`.
+The first build still has to compile the project; later builds should be substantially faster when the cache is warm.
 
 `python tools/game.py relaunch --deploy --label <name>` installs a build: `LocalSplitScreen.dll` as
 `ue4ss\Mods\LocalSplitScreen\dlls\main.dll` and `MultiMonitorSetup.exe` in that folder. It turns the console on and

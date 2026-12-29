@@ -54,11 +54,27 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Configure CMake
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+      - name: Set up MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake with Ninja Multi-Config and sccache
+        run: cmake --preset windows-sccache
 
       - name: Build, run tests, and create release ZIP
         run: python package.py
+
+      - name: Verify compiler invocations used sccache
+        if: success()
+        shell: pwsh
+        run: |
+          $stats = sccache --show-stats --stats-format=json | ConvertFrom-Json
+          $requests = [int]$stats.stats.compile_requests
+          Write-Host "sccache compile requests: $requests"
+          if ($requests -le 0) {
+            throw "No compiler invocations reached sccache. Refusing to report a cache-enabled build."
+          }
 
       - name: Show compiler cache statistics
         if: always()

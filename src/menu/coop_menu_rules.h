@@ -49,6 +49,7 @@ inline constexpr std::array<SectionText, 4> kSections{{
     {L"Battle", L"Battle", L"Various settings related to combat."},
     {L"Experimental", L"Experimental", L"Neat features that have not been totally confirmed to be bug-free."},
     {L"Support", L"Save Bug Report", settings::kBugReport.menuHelp},  // one action row: the category is its button
+    {L"Players", L"Players", L"Options for automatically joining neutral players without physical controllers."},
 }};
 
 /// The name and help of a section (the section's own name and no help when the list has none).
