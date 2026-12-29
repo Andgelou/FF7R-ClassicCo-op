@@ -71,11 +71,11 @@ src/
                     player 2 or 3
   battle/           command menus, targeting, battle cameras, enemy attention, battle options
   world/            NPCs, fades, field actions, talks, shops, catch-up warps
-  views/             screen layouts, each view's camera fit, full-screen moments, multiple monitors
-  hud/               each player's HUD
-  render/            each player's picture: the split-screen render fixes, shadows, fog, the sun, movies
-  audio/             sound heard from every player's character
-  menu/              the Co-op rows in the main menu and on the title screen, and the Co-op page they open
+  views/            screen layouts, each view's camera fit, full-screen moments, multiple monitors
+  hud/              each player's HUD
+  render/           each player's picture: the split-screen render fixes, shadows, fog, the sun, movies
+  audio/            sound heard from every player's character
+  menu/             the Co-op rows in the main menu and on the title screen, and the Co-op page they open
 setup/              the Multi Monitor Setup app
 tests/              host tests, run without the game
 tools/              console client and game control, virtual pad, commit checks, releases, crash and performance tools
