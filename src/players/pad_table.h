@@ -91,6 +91,13 @@ int TwinOf(int pad, std::uint16_t button) noexcept;
 /// players. Game thread.
 void SetPlaying(std::uint32_t slots) noexcept;
 
+/// Record meaningful keyboard, mouse or other routed input for a player slot. Thread-safe; safe from input hooks.
+void NoteActivity(int slot) noexcept;
+
+/// Milliseconds since the last meaningful input on a player's controller slot (buttons, triggers, sticks, keyboard or mouse).
+/// A slot that has not seen input returns the time since the system started. Game thread.
+std::uint64_t IdleForMs(int slot) noexcept;
+
 /// The engine polls a slot it counts empty only after a device change it heard (research/RE-pad-slots.md). A pad that
 /// comes back, or moves to another XInput number (Steam Input renumbers its pads when one turns off or on), can land
 /// on such a slot between those messages and stay dead to the game until the next device change. Given the XInput

@@ -10,8 +10,10 @@
 #include "platform/vtable_entry.h"
 #include "players/keyboard_route_rules.h"
 #include "players/pad_buttons.h"
+#include "players/pad_table.h"
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <string>
@@ -71,6 +73,10 @@ bool InputKey(void* self, void* viewport, std::int32_t controllerId, void* key, 
                                  : event == facts::kInputEventReleased ? rules::KeyEvent::Release
                                                                        : rules::KeyEvent::Other;
     const std::int32_t    routed = rules::KeyId(g_down, name, kind, controllerId, RoutedId(controllerId));
+    if (routed > 0 && event != facts::kInputEventReleased)
+    {
+        pad_table::NoteActivity(routed);
+    }
     if (routed != controllerId)
     {
         ++g_keysRouted;
@@ -85,6 +91,10 @@ bool InputAxis(void* self, void* viewport, std::int32_t controllerId, void* key,
 {
     const auto         original = reinterpret_cast<InputAxisFn>(g_axisSlot.Original());
     const std::int32_t routed   = gamepad || !platform::OnGameThread() ? -1 : RoutedId(controllerId);
+    if (routed > 0 && std::abs(delta) > 0.001f)
+    {
+        pad_table::NoteActivity(routed);
+    }
     if (routed >= 0)
     {
         ++g_axesRouted;

@@ -123,7 +123,7 @@ public:
     bool Seated(int seat) const noexcept;
     /// The seat's member is with its AI while the game's leader is (a scene, a field action, the field control
     /// lock), or for its own scripted hold; the seat is kept and comes back when the hand ends.
-    bool HandedToAi(int seat) const noexcept { return SeatBuilt(seat) && seats_[seat].handedToAi; }
+    bool HandedToAi(int seat) const noexcept { return SeatBuilt(seat) && (seats_[seat].handedToAi || seats_[seat].idleHandedToAi); }
     /// The seat's player was asked for and is out until the row's member is free for it.
     bool Awaiting(int seat) const noexcept { return SeatBuilt(seat) && seats_[seat].awaiting; }
     /// The level is about to write a scripted one-shot move on `character` (players/event_move_hand.h): when it is a seat's
@@ -183,6 +183,7 @@ private:
         Rejoin               rejoin;
         bool                 awaiting       = false;    // asked for, out until the row's member is free
         bool                 handedToAi     = false;    // its member is with its AI, as the game's leader is, or for its own hold
+        bool                 idleHandedToAi = false;    // separate from scripted hands: handed only after 2 s without pad input
         bool                 holdHand       = false;    // the hand is for the member's own scripted hold: it ends with the hold, not the game's return
         party_member::Wait   hold           = party_member::Wait::None;  // that hold, for the reading
         bool                 joinedInHold   = false;    // seated inside that walk at its join: a retried hand is still a join's

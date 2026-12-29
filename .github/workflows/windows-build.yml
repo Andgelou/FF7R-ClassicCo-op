@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - auto-ai-idle-handoff
+      - auto-ai-idle-handoff-v2
   pull_request:
     branches:
       - main

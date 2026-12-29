@@ -19,6 +19,10 @@ Local split-screen co-op for up to three players in FINAL FANTASY VII REMAKE INT
 
 The mod writes its settings to `LocalSplitScreen.ini` in that folder.
 
+## Automatic AI handoff for idle players
+
+Players 2 and 3 are handed to the game's own AI after **2 seconds without meaningful input**. The timer is independent for each player and resets whenever their assigned input is used. Supported activity includes gamepad buttons, triggers and analog sticks (XInput and the supported PlayStation pad reader), plus keyboard keys, mouse buttons, wheel input and mouse-look movement when the keyboard and mouse are routed to that player. When input resumes, the character returns to its player as soon as the game is not using that character for a scripted hold or scene. This works in both the field and combat; it does not enable or depend on Classic Battle Mode. Player 1 is unaffected.
+
 ## Building
 
 The build compiles UE4SS from its source, which must be the release the game runs. By default it is expected at

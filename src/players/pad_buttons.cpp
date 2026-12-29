@@ -337,6 +337,10 @@ std::int64_t ToGame(KeyEventFn original, void* self, void* app, const std::uint8
 /// otherwise to the player's copy, and also to the game when it pressed only menu openers there.
 std::int64_t PadDown(KeyEventFn original, void* self, void* app, const std::uint8_t* event, unsigned user, std::uint64_t key)
 {
+    if (user > 0 && user < kMaxPads && OnGameThread())
+    {
+        pad_table::NoteActivity(static_cast<int>(user));
+    }
     menu_pads::Keys&   keys     = g_keys[user];
     const bool         shared   = SharedTime();
     const bool         newPress = menu_pads::Where(keys, key) == 0;
@@ -682,6 +686,10 @@ std::int64_t Wheel(void* self, void* app, const std::uint8_t* event)
     if (platform::OnGameThread() && keyboard_keys::Idle())
     {
         return 0;  // the keyboard's player's window is open
+    }
+    if (user >= 1)
+    {
+        pad_table::NoteActivity(user);
     }
     if (user < 1 || SharedTime() || !OnGameThread())
     {
