@@ -45,6 +45,7 @@
 #include "players/player_window.h"
 #include "players/pad_buttons.h"
 #include "battle/member_state.h"
+#include "battle/atb_state.h"
 #include "players/split_switch.h"
 #include "players/split_render.h"
 #include "render/frame_watch.h"
@@ -124,7 +125,7 @@ void TickAutomaticAtb(lss::players::Session& session) noexcept
         }
         if (now < sequence.retry || !session.In(seat) || !session.Seated(seat) ||
             !session.IdleHandedToAi(seat) || !lss::players::player_window::DummyControllerEnabled(seat) ||
-            !lss::battle::member_state::ActionState(session.RowActor(seat)).has_value()) continue;
+            !lss::battle::atb_state::Ready(session.RowActor(seat))) continue;
         if (!lss::players::pad_buttons::SetAction(user, L"Gamepad_LeftShoulder", true)) continue;
         sequence.phase = 1; sequence.due = now + 50;
     }

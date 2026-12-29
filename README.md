@@ -21,7 +21,7 @@ The mod writes its settings to `LocalSplitScreen.ini` in that folder.
 
 ## Automatic ATB shortcuts
 
-The experimental **Automatic ATB** option is off by default. When enabled, a dummy-controlled player whose character has been handed to AI for idleness periodically sends the character's **L1 + Triangle** shortcut through that player's private input state while its battle component is active. The game's own shortcut mapping and ATB checks decide whether the action can execute; the mod does not invoke abilities directly.
+The experimental **Automatic ATB** option is off by default. When enabled, a dummy-controlled player whose character has been handed to AI for idleness sends the character's **L1 + Triangle** shortcut through that player's private input state only when the character's current ATB (read from its `EndBattleAIController::GetATB()`) reaches `GetATBMax()`. The game's own shortcut mapping and ability execution remain in control; the mod does not invoke abilities directly. The reflected ATB functions were identified using the game-specific [FF7RemakeFix SDK](https://github.com/Lyall/FF7RemakeFix).
 
 Enable it in the Co-op settings or with the `automatic-atb on` console command.
 
