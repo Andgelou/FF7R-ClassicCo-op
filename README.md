@@ -32,16 +32,14 @@ The build compiles UE4SS from its source, which must be the release the game run
 git clone --branch v4.0.0 https://github.com/UE4SS-RE/RE-UE4SS deps/RE-UE4SS
 git -C deps/RE-UE4SS -c url."https://github.com/".insteadOf="git@github.com:" submodule update --init --recursive
 # From a Visual Studio 2022 Developer PowerShell/Command Prompt:
-cmake --preset windows-sccache
-cmake --build --preset windows-sccache-build
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Game__Shipping__Win64
 ctest --test-dir build -C Game__Shipping__Win64 --output-on-failure
 ```
 
-This gives `LocalSplitScreen.dll` and `MultiMonitorSetup.exe` in `build/Game__Shipping__Win64/`, and the host tests.
-The preset uses Ninja Multi-Config and `sccache` as the compiler launcher. The GitHub Actions workflow stores
-that compiler cache in the Actions cache service: the first build populates it, and later builds can reuse matching
-compiler outputs. A cache-statistics check makes the workflow fail if the compiler never actually calls `sccache`.
-The first build still has to compile the project; later builds should be substantially faster when the cache is warm.
+This gives `LocalSplitScreen.dll` and `MultiMonitorSetup.exe` in `build/Game__Shipping__Win64/`, and runs the host tests.
+The project uses the standard Visual Studio CMake generator and ordinary compiler invocations; no compiler-cache wrapper or
+custom build preset is required. The first build may take longer because UE4SS and the mod are compiled from source.
 
 `python tools/game.py relaunch --deploy --label <name>` installs a build: `LocalSplitScreen.dll` as
 `ue4ss\Mods\LocalSplitScreen\dlls\main.dll` and `MultiMonitorSetup.exe` in that folder. It turns the console on and
@@ -73,11 +71,11 @@ src/
                     player 2 or 3
   battle/           command menus, targeting, battle cameras, enemy attention, battle options
   world/            NPCs, fades, field actions, talks, shops, catch-up warps
-  views/            screen layouts, each view's camera fit, full-screen moments, multiple monitors
-  hud/              each player's HUD
-  render/           each player's picture: the split-screen render fixes, shadows, fog, the sun, movies
-  audio/            sound heard from every player's character
-  menu/             the Co-op rows in the main menu and on the title screen, and the Co-op page they open
+  views/             screen layouts, each view's camera fit, full-screen moments, multiple monitors
+  hud/               each player's HUD
+  render/            each player's picture: the split-screen render fixes, shadows, fog, the sun, movies
+  audio/             sound heard from every player's character
+  menu/              the Co-op rows in the main menu and on the title screen, and the Co-op page they open
 setup/              the Multi Monitor Setup app
 tests/              host tests, run without the game
 tools/              console client and game control, virtual pad, commit checks, releases, crash and performance tools
